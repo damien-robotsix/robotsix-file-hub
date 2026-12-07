@@ -9,6 +9,7 @@ from src.robotsix_file_hub.config import Settings
 from src.robotsix_file_hub.storage import (
     LocalStorageBackend,
     StorageError,
+    StorageFullError,
     _get_storage,
     create_storage_backend,
 )
@@ -76,6 +77,56 @@ async def test_local_save_stream_roundtrip(local_backend: LocalStorageBackend) -
     content = b"streamed payload " * 1000
     path = await local_backend.save_stream("streamed.bin", io.BytesIO(content))
     assert await local_backend.get(path) == content
+
+
+async def test_local_save_stream_enospc_raises_full_and_cleans_up(
+    local_backend: LocalStorageBackend,
+) -> None:
+    """A full disk (OSError ENOSPC) mid-copy raises StorageFullError and leaves no file."""
+
+    import errno
+
+    class BrokenSource:
+        """A readable source that fails with ENOSPC after its first read."""
+
+        def __init__(self) -> None:
+            self._reads = 0
+
+        def read(self, size: int = -1) -> bytes:
+            if self._reads == 0:
+                self._reads += 1
+                return b"x" * (1024 if size == -1 else size)
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+    with pytest.raises(StorageFullError):
+        await local_backend.save_stream("enospc.bin", BrokenSource())
+
+    assert not (local_backend.base_path / "enospc.bin").exists()
+
+
+async def test_local_save_stream_oserror_cleans_up_partial_file(
+    local_backend: LocalStorageBackend,
+) -> None:
+    """A generic OSError mid-copy raises StorageError and leaves no file behind."""
+
+    import errno
+
+    class BrokenSource:
+        """A readable source that fails with a generic OSError after its first read."""
+
+        def __init__(self) -> None:
+            self._reads = 0
+
+        def read(self, size: int = -1) -> bytes:
+            if self._reads == 0:
+                self._reads += 1
+                return b"y" * (1024 if size == -1 else size)
+            raise OSError(errno.EIO, "Input/output error")
+
+    with pytest.raises(StorageError):
+        await local_backend.save_stream("eio.bin", BrokenSource())
+
+    assert not (local_backend.base_path / "eio.bin").exists()
 
 
 async def test_local_save_and_delete_roundtrip(local_backend: LocalStorageBackend) -> None:

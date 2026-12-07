@@ -32,7 +32,13 @@ from ..schemas import (
     FileUploadResponse,
     UploadMetadata,
 )
-from ..storage import STREAM_CHUNK_SIZE, StorageBackend, StorageError, _get_storage
+from ..storage import (
+    STREAM_CHUNK_SIZE,
+    StorageBackend,
+    StorageError,
+    StorageFullError,
+    _get_storage,
+)
 from ..tasks import enqueue_enrichment
 from .errors import internal_error
 
@@ -172,6 +178,11 @@ async def _process_upload(
     # Store file bytes
     try:
         storage_key = await storage.save_stream(file_id, file.file)
+    except StorageFullError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_507_INSUFFICIENT_STORAGE,
+            detail="Storage full",
+        ) from exc
     except StorageError as exc:
         raise internal_error("Storage failure", exc) from exc
 
@@ -197,7 +208,11 @@ async def _process_upload(
 @router.post(
     "",
     response_model=FileUploadResponse,
-    responses={413: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+    responses={
+        413: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+        507: {"model": ErrorResponse},
+    },
 )
 @limiter.limit(DEFAULT_RATE_LIMIT)
 async def upload_file(
