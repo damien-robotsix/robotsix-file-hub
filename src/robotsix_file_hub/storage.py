@@ -1,6 +1,7 @@
 """Storage backend abstraction — local filesystem."""
 
 import asyncio
+import errno
 import logging
 import shutil
 from abc import ABC, abstractmethod
@@ -16,8 +17,27 @@ STREAM_CHUNK_SIZE = 1024 * 1024  # 1 MiB
 settings = get_settings()
 
 
+def _remove_partial_file(file_path: Path) -> None:
+    """Best-effort removal of a partially-written file after a failed write.
+
+    Mirrors the delete-locally discipline used by ``_cleanup_storage``; the
+    original error is preserved even if this cleanup also fails.
+    """
+    try:
+        file_path.unlink(missing_ok=True)
+    except OSError:
+        logger.warning(
+            "Could not remove partially-written file %s after storage failure",
+            file_path,
+        )
+
+
 class StorageError(Exception):
     """Raised when a storage operation fails."""
+
+
+class StorageFullError(StorageError):
+    """Raised when a storage write fails because the disk is full (ENOSPC)."""
 
 
 class StorageBackend(ABC):
@@ -72,6 +92,10 @@ class LocalStorageBackend(StorageBackend):
         try:
             await asyncio.to_thread(_write)
         except OSError as exc:
+            _remove_partial_file(file_path)
+            if exc.errno == errno.ENOSPC:
+                logger.error("Local storage save failed (file_id=%s): %s", file_id, exc)
+                raise StorageFullError("Failed to write file: disk full") from exc
             logger.error("Local storage save failed (file_id=%s): %s", file_id, exc)
             raise StorageError(f"Failed to write file: {exc}") from exc
 
@@ -93,6 +117,10 @@ class LocalStorageBackend(StorageBackend):
         try:
             await asyncio.to_thread(_copy)
         except OSError as exc:
+            _remove_partial_file(file_path)
+            if exc.errno == errno.ENOSPC:
+                logger.error("Local storage save failed (file_id=%s): %s", file_id, exc)
+                raise StorageFullError("Failed to write file: disk full") from exc
             logger.error("Local storage save failed (file_id=%s): %s", file_id, exc)
             raise StorageError(f"Failed to write file: {exc}") from exc
 

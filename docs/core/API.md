@@ -121,7 +121,7 @@ curl -F 'file=@Old_structure.stl' \
 }
 ```
 
-**Errors:** `413` (file larger than `max_file_size`; enforced by reading the received file in bounded chunks before any hashing or storage write, so an oversized file is rejected and nothing is stored), `500` (storage or database failure)
+**Errors:** `413` (file larger than `max_file_size`; enforced by reading the received file in bounded chunks before any hashing or storage write, so an oversized file is rejected and nothing is stored), `507` (storage full — the disk ran out of space (`ENOSPC`) while writing the file; the partially-written file is removed so no orphaned bytes are left behind; retry after freeing space), `500` (storage or database failure)
 
 ---
 
