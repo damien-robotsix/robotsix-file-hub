@@ -26,6 +26,10 @@ never returned in plain text by the `/config` HTTP surface.
 |---|---|---|---|
 | `database_url` | `str` | `sqlite+aiosqlite:////home/app/data/file_hub.db` | SQLAlchemy async database URL. Swap to any supported database (PostgreSQL, MySQL, etc.) by changing this value. |
 | `db_query_threshold_ms` | `float` | `500.0` | Queries taking at least this many milliseconds are logged at WARNING level with structured fields (duration, query hash, table, operation). Lower it to surface more queries while profiling; raise it in production to cut noise. |
+| `db_pool.pool_size` | `int` | `10` | Number of persistent connections to maintain. |
+| `db_pool.max_overflow` | `int` | `20` | Additional connections allowed beyond `pool_size`. |
+| `db_pool.pool_recycle` | `int` | `3600` | Recycle connections after N seconds to avoid stale DB-side closed connections. |
+| `db_pool.pool_pre_ping` | `bool` | `true` | Validate connections with a `SELECT 1` before use. |
 
 ### Query performance monitoring
 

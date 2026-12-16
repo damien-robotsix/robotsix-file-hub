@@ -1,5 +1,11 @@
 {
   "database_url": "sqlite+aiosqlite:///./file_hub.db",
+  "db_pool": {
+    "pool_size": 10,
+    "max_overflow": 20,
+    "pool_recycle": 3600,
+    "pool_pre_ping": true
+  },
   "local_storage_path": "./uploads",
   "max_file_size": 104857600,
   "langfuse": {
