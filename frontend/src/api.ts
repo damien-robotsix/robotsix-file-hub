@@ -30,17 +30,7 @@ export interface FileListResponse {
   limit: number;
 }
 
-export interface SearchResult {
-  id: string;
-  filename: string;
-  size: number;
-  content_type: string;
-  checksum: string;
-  created_at: string;
-  category: string | null;
-  tags: string | null;
-  summary: string | null;
-  source: string | null;
+export interface SearchResult extends Omit<FileMetadata, "storage_key"> {
   relevance: number;
 }
 
