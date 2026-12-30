@@ -1,40 +1,24 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { screen, waitFor } from "@testing-library/react";
 import FilesPage from "./FilesPage";
-import type { FileListResponse, FileMetadata, CategoriesResponse } from "../api";
+import type { FileListResponse, CategoriesResponse } from "../api";
+import { mockFile, renderPage } from "../test/testUtils";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-const fakeFile: FileMetadata = {
-  id: "abc-123",
-  filename: "report.pdf",
-  size: 2048,
-  content_type: "application/pdf",
-  checksum: "sha256:abc",
-  storage_key: "sk-abc",
-  created_at: "2025-01-15T10:00:00Z",
-  category: "reports",
-  tags: "urgent,review",
-  summary: null,
-  source: null,
-};
+const fakeFile = mockFile();
 
-const fakeFile2: FileMetadata = {
+const fakeFile2 = mockFile({
   id: "def-456",
   filename: "notes.txt",
   size: 512,
   content_type: "text/plain",
-  checksum: "sha256:def",
-  storage_key: "sk-def",
-  created_at: "2025-01-16T12:00:00Z",
   category: null,
   tags: null,
   summary: null,
-  source: null,
-};
+});
 
 const listResponse: FileListResponse = {
   files: [fakeFile, fakeFile2],
@@ -82,11 +66,7 @@ describe("FilesPage", () => {
   });
 
   function renderFilesPage() {
-    return render(
-      <MemoryRouter initialEntries={["/files"]}>
-        <FilesPage />
-      </MemoryRouter>,
-    );
+    return renderPage(<FilesPage />, ["/files"]);
   }
 
   it("renders the page heading", async () => {

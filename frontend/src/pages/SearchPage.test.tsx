@@ -4,44 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import SearchPage from "./SearchPage";
 import * as api from "../api";
+import { fakeResult, mockFile } from "../test/testUtils";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function fakeResult(overrides: Partial<api.SearchResult> = {}): api.SearchResult {
-  return {
-    id: "abc-123",
-    filename: "report.pdf",
-    size: 2048,
-    content_type: "application/pdf",
-    checksum: "sha256:deadbeef",
-    created_at: "2025-01-15T10:00:00Z",
-    category: "reports",
-    tags: "urgent,review",
-    summary: "Quarterly report",
-    source: null,
-    relevance: 0.85,
-    ...overrides,
-  };
-}
-
-function fakeMetadata(overrides: Partial<api.FileMetadata> = {}): api.FileMetadata {
-  return {
-    id: "abc-123",
-    filename: "report.pdf",
-    size: 2048,
-    content_type: "text/plain",
-    checksum: "sha256:deadbeef",
-    storage_key: "sk-1",
-    created_at: "2025-01-15T10:00:00Z",
-    category: "reports",
-    tags: "urgent,review",
-    summary: "Quarterly report",
-    source: null,
-    ...overrides,
-  };
-}
 
 /** Resolve the direct fetch(downloadFileUrl(fileId)) text-content call. */
 function stubTextFetch(text: string) {
@@ -195,7 +162,7 @@ describe("SearchPage", () => {
       query: "term",
     });
     vi.spyOn(api, "getFileMetadata").mockResolvedValue(
-      fakeMetadata({ content_type: "text/plain" }),
+      mockFile({ content_type: "text/plain" }),
     );
     stubTextFetch("file text content"); // FilePreview's direct text fetch is the only fetch.
 

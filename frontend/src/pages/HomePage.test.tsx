@@ -1,37 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
 import HomePage from "./HomePage";
 import * as api from "../api";
+import { mockFile, renderPage } from "../test/testUtils";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function fakeMetadata(overrides: Partial<api.FileMetadata> = {}): api.FileMetadata {
-  return {
-    id: "abc-123",
-    filename: "report.pdf",
-    size: 2048,
-    content_type: "application/pdf",
-    checksum: "sha256:deadbeef",
-    storage_key: "sk-1",
-    created_at: "2025-01-15T10:00:00Z",
-    category: "reports",
-    tags: "urgent,review",
-    summary: null,
-    source: null,
-    ...overrides,
-  };
-}
-
 function renderHomePage() {
-  return render(
-    <MemoryRouter>
-      <HomePage />
-    </MemoryRouter>,
-  );
+  return renderPage(<HomePage />);
 }
 
 describe("HomePage", () => {
@@ -79,7 +58,7 @@ describe("HomePage", () => {
   it("lists recent files with filename and formatted size from listFiles", async () => {
     vi.spyOn(api, "healthCheck").mockResolvedValue({ status: "ok" });
     vi.spyOn(api, "listFiles").mockResolvedValue({
-      files: [fakeMetadata(), fakeMetadata({ id: "def-456", filename: "notes.txt", size: 512 })],
+      files: [mockFile(), mockFile({ id: "def-456", filename: "notes.txt", size: 512 })],
       total: 2,
       offset: 0,
       limit: 20,
@@ -165,7 +144,7 @@ describe("HomePage", () => {
       limit: 20,
     });
     vi.spyOn(api, "uploadFilesBatchWithProgress").mockResolvedValue([
-      fakeMetadata({ filename: "hello.txt" }),
+      mockFile({ filename: "hello.txt" }),
     ]);
 
     renderHomePage();

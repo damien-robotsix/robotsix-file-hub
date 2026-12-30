@@ -1,29 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import FilePreview from "./FilePreview";
 import * as api from "../api";
+import { mockFile, renderPage } from "../test/testUtils";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function fakeMetadata(overrides: Partial<api.FileMetadata> = {}): api.FileMetadata {
-  return {
-    id: "abc-123",
-    filename: "test.txt",
-    size: 42,
-    content_type: "text/plain",
-    checksum: "sha256:deadbeef",
-    storage_key: "sk-1",
-    created_at: "2025-01-15T10:00:00Z",
-    category: null,
-    tags: null,
-    summary: null,
-    source: null,
-    ...overrides,
-  };
-}
 
 /** Resolve the direct fetch(downloadFileUrl(fileId)) text-content call. */
 function stubTextFetch(text: string) {
@@ -56,7 +40,7 @@ describe("FilePreview", () => {
   it('renders "Loading..." header before metadata resolves', () => {
     vi.spyOn(api, "getFileMetadata").mockReturnValue(new Promise<api.FileMetadata>(() => {}));
 
-    render(<FilePreview fileId="abc-123" />);
+    renderPage(<FilePreview fileId="abc-123" />);
 
     expect(screen.getByText("Loading...")).toBeInTheDocument();
     expect(screen.queryByText("Loading text content...")).not.toBeInTheDocument();
@@ -64,11 +48,11 @@ describe("FilePreview", () => {
 
   it('renders "Loading text content..." before the text fetch resolves', async () => {
     vi.spyOn(api, "getFileMetadata").mockResolvedValue(
-      fakeMetadata({ content_type: "text/plain" }),
+      mockFile({ content_type: "text/plain" }),
     );
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise<Response>(() => {})));
 
-    render(<FilePreview fileId="abc-123" />);
+    renderPage(<FilePreview fileId="abc-123" />);
 
     await waitFor(() => {
       expect(screen.getByText("Loading text content...")).toBeInTheDocument();
@@ -80,7 +64,7 @@ describe("FilePreview", () => {
   it("shows the error header and message when getFileMetadata rejects", async () => {
     vi.spyOn(api, "getFileMetadata").mockRejectedValue(new Error("boom"));
 
-    render(<FilePreview fileId="abc-123" />);
+    renderPage(<FilePreview fileId="abc-123" />);
 
     await waitFor(() => {
       expect(screen.getByText("Error loading file")).toBeInTheDocument();
@@ -90,7 +74,7 @@ describe("FilePreview", () => {
 
   it("shows the error header and message when the text fetch returns a non-ok status", async () => {
     vi.spyOn(api, "getFileMetadata").mockResolvedValue(
-      fakeMetadata({ content_type: "text/plain" }),
+      mockFile({ content_type: "text/plain" }),
     );
     vi.stubGlobal(
       "fetch",
@@ -102,7 +86,7 @@ describe("FilePreview", () => {
       }),
     );
 
-    render(<FilePreview fileId="abc-123" />);
+    renderPage(<FilePreview fileId="abc-123" />);
 
     await waitFor(() => {
       expect(screen.getByText("Error loading file")).toBeInTheDocument();
@@ -114,10 +98,10 @@ describe("FilePreview", () => {
 
   it("escapes file-controlled text content before injecting it into the DOM", async () => {
     const malicious = '<script>alert("xss")</script><img src=x onerror=alert(1)>';
-    vi.spyOn(api, "getFileMetadata").mockResolvedValue(fakeMetadata({ content_type: "text/html" }));
+    vi.spyOn(api, "getFileMetadata").mockResolvedValue(mockFile({ content_type: "text/html" }));
     stubTextFetch(malicious);
 
-    const { container } = render(<FilePreview fileId="abc-123" />);
+    const { container } = renderPage(<FilePreview fileId="abc-123" />);
 
     const pre = await waitFor(() => {
       const el = container.querySelector("pre.code-block");
@@ -142,9 +126,11 @@ describe("FilePreview", () => {
   // -- Image branch ---------------------------------------------------------
 
   it("renders an img with viewFileUrl src for image content types", async () => {
-    vi.spyOn(api, "getFileMetadata").mockResolvedValue(fakeMetadata({ content_type: "image/png" }));
+    vi.spyOn(api, "getFileMetadata").mockResolvedValue(
+      mockFile({ content_type: "image/png", filename: "test.txt" }),
+    );
 
-    const { container } = render(<FilePreview fileId="abc-123" />);
+    const { container } = renderPage(<FilePreview fileId="abc-123" />);
 
     const img = await waitFor(() => {
       const el = container.querySelector("img");
@@ -159,10 +145,10 @@ describe("FilePreview", () => {
 
   it("renders an object with type application/pdf and a download fallback", async () => {
     vi.spyOn(api, "getFileMetadata").mockResolvedValue(
-      fakeMetadata({ content_type: "application/pdf", filename: "report.pdf" }),
+      mockFile({ content_type: "application/pdf", filename: "report.pdf" }),
     );
 
-    const { container } = render(<FilePreview fileId="abc-123" />);
+    const { container } = renderPage(<FilePreview fileId="abc-123" />);
 
     const objectEl = await waitFor(() => {
       const el = container.querySelector("object[type='application/pdf']");
@@ -179,10 +165,10 @@ describe("FilePreview", () => {
 
   it("renders the fallback icon and a not-available message for unsupported types", async () => {
     vi.spyOn(api, "getFileMetadata").mockResolvedValue(
-      fakeMetadata({ content_type: "application/octet-stream" }),
+      mockFile({ content_type: "application/octet-stream" }),
     );
 
-    const { container } = render(<FilePreview fileId="abc-123" />);
+    const { container } = renderPage(<FilePreview fileId="abc-123" />);
 
     await waitFor(() => {
       expect(screen.getByText(/Preview not available for this file type/)).toBeInTheDocument();
@@ -196,13 +182,13 @@ describe("FilePreview", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     vi.spyOn(api, "getFileMetadata").mockResolvedValue(
-      fakeMetadata({ filename: "notes.txt", content_type: "text/plain" }),
+      mockFile({ filename: "notes.txt", content_type: "text/plain" }),
     );
     stubTextFetch("hello");
     const deleteSpy = vi.spyOn(api, "deleteFile").mockResolvedValue(undefined);
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
 
-    render(<FilePreview fileId="abc-123" onClose={onClose} />);
+    renderPage(<FilePreview fileId="abc-123" onClose={onClose} />);
 
     await user.click(await screen.findByRole("button", { name: /delete/i }));
 
@@ -216,13 +202,13 @@ describe("FilePreview", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     vi.spyOn(api, "getFileMetadata").mockResolvedValue(
-      fakeMetadata({ filename: "notes.txt", content_type: "text/plain" }),
+      mockFile({ filename: "notes.txt", content_type: "text/plain" }),
     );
     stubTextFetch("hello");
     const deleteSpy = vi.spyOn(api, "deleteFile").mockResolvedValue(undefined);
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(false));
 
-    render(<FilePreview fileId="abc-123" onClose={onClose} />);
+    renderPage(<FilePreview fileId="abc-123" onClose={onClose} />);
 
     await user.click(await screen.findByRole("button", { name: /delete/i }));
 
