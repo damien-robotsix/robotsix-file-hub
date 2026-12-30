@@ -463,6 +463,156 @@ individual enrichment jobs completed.
 
 ---
 
+## Config
+
+The runtime configuration surface. Config is owned by this component (the
+deploy plane keeps no copy), so these endpoints are how the effective
+configuration is inspected and changed at runtime. All five handlers are
+rate-limited (the shared default rate limit).
+
+### `GET /config`
+
+Returns the effective config currently persisted on disk with secrets
+masked, the JSON Schema of the `Settings` model, and the current config
+version. Secrets (e.g. API keys, passwords) are returned masked so the
+raw values are never exposed.
+
+**Response** `200`
+
+```json
+{
+  "config": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "api_key": "***"
+  },
+  "schema": {
+    "title": "Settings",
+    "type": "object",
+    "properties": {
+      "host": {"type": "string"},
+      "port": {"type": "integer"}
+    }
+  },
+  "version": 3
+}
+```
+
+---
+
+### `PUT /config`
+
+Apply a partial update to the config and record a new version. Keys omitted
+from the request body keep their current values; a secret submitted as the
+mask sentinel or as an empty string counts as unchanged. On success the
+settings are reloaded live, so the change takes effect without a restart.
+
+**Request body** — a partial JSON object of the config keys to change:
+
+```json
+{
+  "port": 9000
+}
+```
+
+**Response** `200`
+
+```json
+{
+  "config": {
+    "host": "0.0.0.0",
+    "port": 9000,
+    "api_key": "***"
+  },
+  "version": 4
+}
+```
+
+**Errors:** `422` (invalid update — e.g. an unknown key or a value that fails
+schema validation). Error responses use the standard
+[`HTTPException` shape](#httpexception-errors):
+
+```json
+{"detail": "<validation error message>"}
+```
+
+---
+
+### `GET /config/versions`
+
+Returns the config version history, newest first, without the stored
+snapshots.
+
+**Response** `200`
+
+```json
+{
+  "versions": [
+    {"version": 4, "changed": ["port"], "created_at": "2025-01-01T00:00:00Z"},
+    {"version": 3, "changed": ["api_key"], "created_at": "2025-01-01T00:00:00Z"}
+  ]
+}
+```
+
+---
+
+### `POST /config/rollback`
+
+Restore an earlier version as a new version. Secrets are not rolled back:
+the history never stores them, so they are carried forward at their current
+values rather than being blanked. The restored config becomes the effective
+config and is reloaded live.
+
+**Request body**
+
+```json
+{"version": 2}
+```
+
+**Response** `200`
+
+```json
+{
+  "config": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "api_key": "***"
+  },
+  "version": 5
+}
+```
+
+**Errors:** `422` if `version` is not an integer, or the target version is
+not a valid rollback target. Error responses use the standard
+[`HTTPException` shape](#httpexception-errors).
+
+---
+
+### `POST /config/prune`
+
+Remove config keys not present in the current schema. `PUT /config`
+deep-merges, so keys removed from the schema (e.g. legacy `s3_*`,
+`storage_backend`, `enrichment_llm_*`) linger on disk forever. This endpoint
+strips them in one shot, validates the result, writes atomically, and records
+a version so the removal is auditable and reversible via rollback.
+
+**Response** `200`
+
+```json
+{
+  "config": {
+    "host": "0.0.0.0",
+    "port": 8000
+  },
+  "removed": ["s3_bucket", "storage_backend"],
+  "version": 6
+}
+```
+
+**Errors:** `422` if the pruned config fails validation against the model.
+
+---
+
 ## Schemas
 
 ### `FileUploadResponse`
