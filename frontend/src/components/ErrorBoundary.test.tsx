@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import ErrorBoundary from "./ErrorBoundary";
+import { renderPage } from "../test/testUtils";
 
 // ---------------------------------------------------------------------------
 // Test component that throws during render
@@ -26,7 +27,7 @@ describe("ErrorBoundary", () => {
   // -- Render children normally --------------------------------------------
 
   it("renders children when there is no error", () => {
-    render(
+    renderPage(
       <ErrorBoundary>
         <Safe text="hello" />
       </ErrorBoundary>,
@@ -40,7 +41,7 @@ describe("ErrorBoundary", () => {
   it("renders default fallback UI when a child throws", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    render(
+    renderPage(
       <ErrorBoundary>
         <Bomb />
       </ErrorBoundary>,
@@ -58,7 +59,7 @@ describe("ErrorBoundary", () => {
   it("renders custom fallback when provided", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    render(
+    renderPage(
       <ErrorBoundary fallback={<h1>Custom error UI</h1>}>
         <Bomb />
       </ErrorBoundary>,
@@ -75,7 +76,7 @@ describe("ErrorBoundary", () => {
   it("shows 'Unknown error' when error has no message", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    render(
+    renderPage(
       <ErrorBoundary>
         <Bomb message="" />
       </ErrorBoundary>,
@@ -91,7 +92,7 @@ describe("ErrorBoundary", () => {
   it("logs the error to console.error", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    render(
+    renderPage(
       <ErrorBoundary>
         <Bomb message="logged-error" />
       </ErrorBoundary>,

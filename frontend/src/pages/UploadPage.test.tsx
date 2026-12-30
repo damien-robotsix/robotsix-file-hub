@@ -1,15 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import UploadPage from "./UploadPage";
 import * as api from "../api";
+import { mockFile, renderPage } from "../test/testUtils";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 function renderUploadPage() {
-  return render(<UploadPage />);
+  return renderPage(<UploadPage />);
 }
 
 function fileInput(): HTMLInputElement {
@@ -47,19 +48,16 @@ describe("UploadPage", () => {
   });
 
   it("renders 'Uploaded: <filename> (... KB)' after a successful upload", async () => {
-    vi.spyOn(api, "uploadFile").mockResolvedValue({
-      id: "abc-123",
-      filename: "hello.txt",
-      size: 2048,
-      content_type: "text/plain",
-      checksum: "sha256:deadbeef",
-      storage_key: "sk-1",
-      created_at: "2025-01-15T10:00:00Z",
-      category: null,
-      tags: null,
-      summary: null,
-      source: null,
-    });
+    vi.spyOn(api, "uploadFile").mockResolvedValue(
+      mockFile({
+        filename: "hello.txt",
+        size: 2048,
+        content_type: "text/plain",
+        category: null,
+        tags: null,
+        summary: null,
+      }),
+    );
 
     renderUploadPage();
 
@@ -101,19 +99,16 @@ describe("UploadPage", () => {
 
     expect(screen.getByRole("button", { name: "Uploading..." })).toBeDisabled();
 
-    resolveUpload!({
-      id: "abc-123",
-      filename: "hello.txt",
-      size: 42,
-      content_type: "text/plain",
-      checksum: "sha256:deadbeef",
-      storage_key: "sk-1",
-      created_at: "2025-01-15T10:00:00Z",
-      category: null,
-      tags: null,
-      summary: null,
-      source: null,
-    });
+    resolveUpload!(
+      mockFile({
+        filename: "hello.txt",
+        size: 42,
+        content_type: "text/plain",
+        category: null,
+        tags: null,
+        summary: null,
+      }),
+    );
 
     await waitFor(() => {
       expect(screen.getByText(/Uploaded:/)).toBeInTheDocument();

@@ -1,29 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import UploadDialog from "./UploadDialog";
 import * as api from "../api";
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function fakeMetadata(overrides: Partial<api.FileMetadata> = {}): api.FileMetadata {
-  return {
-    id: "abc-123",
-    filename: "test.txt",
-    size: 42,
-    content_type: "text/plain",
-    checksum: "sha256:deadbeef",
-    storage_key: "sk-1",
-    created_at: "2025-01-15T10:00:00Z",
-    category: null,
-    tags: null,
-    summary: null,
-    source: null,
-    ...overrides,
-  };
-}
+import { mockFile, renderPage } from "../test/testUtils";
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -40,19 +20,19 @@ describe("UploadDialog", () => {
   // -- Render / visibility --------------------------------------------------
 
   it("renders nothing when open is false", () => {
-    const { container } = render(
+    const { container } = renderPage(
       <UploadDialog open={false} onClose={() => {}} onUploadComplete={() => {}} />,
     );
     expect(container.innerHTML).toBe("");
   });
 
   it("renders the dialog when open is true", () => {
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
     expect(screen.getByText("Upload Files")).toBeInTheDocument();
   });
 
   it("shows the drop zone with browse prompt", () => {
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
     expect(screen.getByText(/drag & drop files/i)).toBeInTheDocument();
     expect(screen.getByText(/browse/i)).toBeInTheDocument();
   });
@@ -61,7 +41,7 @@ describe("UploadDialog", () => {
 
   it("calls onClose when the close button is clicked", async () => {
     const onClose = vi.fn();
-    render(<UploadDialog open={true} onClose={onClose} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={onClose} onUploadComplete={() => {}} />);
 
     await user.click(screen.getByText("×"));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -69,7 +49,7 @@ describe("UploadDialog", () => {
 
   it("calls onClose when Cancel button is clicked", async () => {
     const onClose = vi.fn();
-    render(<UploadDialog open={true} onClose={onClose} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={onClose} onUploadComplete={() => {}} />);
 
     await user.click(screen.getByText("Cancel"));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -78,7 +58,7 @@ describe("UploadDialog", () => {
   // -- File selection via input ---------------------------------------------
 
   it("adds files when a file input change occurs", async () => {
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
 
     const file = new File(["hello"], "hello.txt", { type: "text/plain" });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -88,7 +68,7 @@ describe("UploadDialog", () => {
   });
 
   it("adds multiple files at once", async () => {
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
 
     const fileA = new File(["a"], "a.txt", { type: "text/plain" });
     const fileB = new File(["b"], "b.txt", { type: "text/plain" });
@@ -102,7 +82,7 @@ describe("UploadDialog", () => {
   // -- Remove file ----------------------------------------------------------
 
   it("removes a file when its remove button is clicked", async () => {
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
 
     const file = new File(["hello"], "hello.txt", { type: "text/plain" });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -118,13 +98,13 @@ describe("UploadDialog", () => {
   // -- Upload button state --------------------------------------------------
 
   it("disables the upload button when no files are selected", () => {
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
 
     expect(screen.getByRole("button", { name: "Upload" })).toBeDisabled();
   });
 
   it("enables the upload button when files are selected", async () => {
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
 
     const file = new File(["hello"], "hello.txt", { type: "text/plain" });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -136,11 +116,11 @@ describe("UploadDialog", () => {
   // -- Upload success -------------------------------------------------------
 
   it("shows success status after a successful upload", async () => {
-    const meta = fakeMetadata({ filename: "hello.txt", size: 1024 });
+    const meta = mockFile({ filename: "hello.txt", size: 1024 });
     vi.spyOn(api, "uploadFilesBatchWithProgress").mockResolvedValue([meta]);
 
     const onUploadComplete = vi.fn();
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={onUploadComplete} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={onUploadComplete} />);
 
     const file = new File(["hello"], "hello.txt", { type: "text/plain" });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -163,7 +143,7 @@ describe("UploadDialog", () => {
     });
     vi.spyOn(api, "uploadFilesBatchWithProgress").mockReturnValue(uploadPromise);
 
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
 
     const file = new File(["hello"], "hello.txt", { type: "text/plain" });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -177,7 +157,7 @@ describe("UploadDialog", () => {
     expect(screen.getByText("×")).toBeDisabled();
 
     // Resolve the upload
-    resolveUpload!([fakeMetadata({ filename: "hello.txt" })]);
+    resolveUpload!([mockFile({ filename: "hello.txt" })]);
     await waitFor(() => {
       expect(screen.getByText(/uploaded/i)).toBeInTheDocument();
     });
@@ -190,7 +170,7 @@ describe("UploadDialog", () => {
       new Error("500 Internal Server Error: boom"),
     );
 
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
 
     const file = new File(["hello"], "hello.txt", { type: "text/plain" });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -206,7 +186,7 @@ describe("UploadDialog", () => {
   // -- Drag-and-drop --------------------------------------------------------
 
   it("adds files via drag-and-drop onto the drop zone", () => {
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
 
     const dropZone = document.querySelector(".upload-drop-zone")!;
     const file = new File(["hello"], "drop.txt", { type: "text/plain" });
@@ -222,10 +202,10 @@ describe("UploadDialog", () => {
   // -- All-done state -------------------------------------------------------
 
   it("shows Close button text after all uploads complete", async () => {
-    const meta = fakeMetadata({ filename: "ok.txt" });
+    const meta = mockFile({ filename: "ok.txt" });
     vi.spyOn(api, "uploadFilesBatchWithProgress").mockResolvedValue([meta]);
 
-    render(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
+    renderPage(<UploadDialog open={true} onClose={() => {}} onUploadComplete={() => {}} />);
 
     const file = new File(["x"], "ok.txt", { type: "text/plain" });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;

@@ -120,6 +120,7 @@ modules:
       - frontend/src/pages/UploadPage.test.tsx
       - frontend/src/pages/UploadPage.tsx
       - frontend/src/test/setup.ts
+      - frontend/src/test/testUtils.tsx
       - frontend/src/vite-env.d.ts
       - frontend/tsconfig.app.json
       - frontend/tsconfig.json

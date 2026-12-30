@@ -4,27 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import FileDetailPage from "./FileDetailPage";
 import * as api from "../api";
+import { mockFile } from "../test/testUtils";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function fakeMetadata(overrides: Partial<api.FileMetadata> = {}): api.FileMetadata {
-  return {
-    id: "abc-123",
-    filename: "report.txt",
-    size: 2048,
-    content_type: "text/plain",
-    checksum: "sha256:deadbeef",
-    storage_key: "sk-1",
-    created_at: "2025-01-15T10:00:00Z",
-    category: "reports",
-    tags: "urgent,review",
-    summary: "Quarterly report",
-    source: null,
-    ...overrides,
-  };
-}
 
 /** Resolve the direct fetch(downloadFileUrl(fileId)) text-content call. */
 function stubTextFetch(text: string) {
@@ -71,7 +55,7 @@ describe("FileDetailPage", () => {
   });
 
   it("renders filename, type, size, checksum, and category/tags/summary after load", async () => {
-    vi.spyOn(api, "getFileMetadata").mockResolvedValue(fakeMetadata());
+    vi.spyOn(api, "getFileMetadata").mockResolvedValue(mockFile({ filename: "report.txt", content_type: "text/plain" }));
     stubTextFetch("file text content");
 
     renderFileDetailPage();
@@ -102,7 +86,7 @@ describe("FileDetailPage", () => {
   });
 
   it("renders the download link with href downloadFileUrl(id)", async () => {
-    vi.spyOn(api, "getFileMetadata").mockResolvedValue(fakeMetadata());
+    vi.spyOn(api, "getFileMetadata").mockResolvedValue(mockFile({ filename: "report.txt", content_type: "text/plain" }));
     stubTextFetch("file text content");
 
     renderFileDetailPage();
@@ -117,7 +101,7 @@ describe("FileDetailPage", () => {
   });
 
   it("wires the delete button through handleDelete: confirm -> deleteFile -> navigate home", async () => {
-    vi.spyOn(api, "getFileMetadata").mockResolvedValue(fakeMetadata());
+    vi.spyOn(api, "getFileMetadata").mockResolvedValue(mockFile({ filename: "report.txt", content_type: "text/plain" }));
     const deleteSpy = vi.spyOn(api, "deleteFile").mockResolvedValue(undefined);
     stubTextFetch("file text content");
 
@@ -147,7 +131,7 @@ describe("FileDetailPage", () => {
   });
 
   it("does not call deleteFile when the user cancels the confirmation", async () => {
-    vi.spyOn(api, "getFileMetadata").mockResolvedValue(fakeMetadata());
+    vi.spyOn(api, "getFileMetadata").mockResolvedValue(mockFile({ filename: "report.txt", content_type: "text/plain" }));
     const deleteSpy = vi.spyOn(api, "deleteFile").mockResolvedValue(undefined);
     stubTextFetch("file text content");
 

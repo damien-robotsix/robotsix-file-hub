@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import UploadButton from "./UploadButton";
+import { renderPage } from "../test/testUtils";
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -18,7 +19,7 @@ describe("UploadButton", () => {
   // -- Render ---------------------------------------------------------------
 
   it("renders a button with the upload-btn class and '+ Upload' text", () => {
-    render(<UploadButton onClick={() => {}} />);
+    renderPage(<UploadButton onClick={() => {}} />);
 
     const button = screen.getByRole("button", { name: "+ Upload" });
     expect(button).toBeInTheDocument();
@@ -29,7 +30,7 @@ describe("UploadButton", () => {
 
   it("invokes onClick exactly once when clicked", async () => {
     const onClick = vi.fn();
-    render(<UploadButton onClick={onClick} />);
+    renderPage(<UploadButton onClick={onClick} />);
 
     await user.click(screen.getByRole("button", { name: "+ Upload" }));
 
