@@ -541,15 +541,26 @@ schema validation). Error responses use the standard
 ### `GET /config/versions`
 
 Returns the config version history, newest first, without the stored
-snapshots.
+snapshots. Each entry has a monotonically increasing `version`, an ISO-8601
+`timestamp`, and the list of `changed_keys` for that change. Secret-bearing
+keys appear in `changed_keys` with a `" (secret)"` suffix (never the value
+itself — secrets are not written to the history).
 
 **Response** `200`
 
 ```json
 {
   "versions": [
-    {"version": 4, "changed": ["port"], "created_at": "2025-01-01T00:00:00Z"},
-    {"version": 3, "changed": ["api_key"], "created_at": "2025-01-01T00:00:00Z"}
+    {
+      "version": 4,
+      "timestamp": "2026-08-07T22:03:27+00:00",
+      "changed_keys": ["port"]
+    },
+    {
+      "version": 3,
+      "timestamp": "2026-08-07T21:58:10+00:00",
+      "changed_keys": ["api_key (secret)"]
+    }
   ]
 }
 ```
